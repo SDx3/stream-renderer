@@ -153,21 +153,22 @@ class PinBoard
             ];
         }
 
-        //$this->logger->debug('a');
         try {
-//            $this->logger->debug('b');
             $res = $client->request('GET', $api, $opts);
-//            $this->logger->debug('c');
         } catch (GuzzleException $e) {
             $this->logger->error(sprintf('Could not get info! %s', $e->getMessage()));
             return [];
         }
-        $this->logger->debug('d');
         $tags = [];
         if (200 === $res->getStatusCode()) {
             $body = (string)$res->getBody();
             if('v1' === $apiVersion) {
-                var_dump($body);exit;
+                $xml = simplexml_load_string($body, "SimpleXMLElement", LIBXML_NOCDATA);
+                $json = json_encode($xml);
+                $array = json_decode($json,true);
+                if(array_key_exists('recommended', $array)) {
+                    $tags = array_merge($tags, $array['recommended']);
+                }
             }
             if('v2' === $apiVersion) {
                 $json = json_decode($body, true);
