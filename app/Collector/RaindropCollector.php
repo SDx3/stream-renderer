@@ -177,7 +177,7 @@ class RaindropCollector implements CollectorInterface
                         $ytRes = $ytClient->get($url);
                         $ytBody    = (string)$ytRes->getBody();
                     } catch (ClientException $e) {
-                        $this->logger->debug(sprintf('Could not get oEmbed for YouTube movie "%s".', $raindrop['link']));
+                        $this->logger->warning(sprintf('Could not get oEmbed for YouTube movie "%s".', $raindrop['link']));
                         $include = false;
                     }
                     $ytJson = json_decode($ytBody, true);

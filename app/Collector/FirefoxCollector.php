@@ -160,7 +160,7 @@ class FirefoxCollector implements CollectorInterface
                 try {
                     $res = $client->get($url);
                 } catch (ClientException $e) {
-                    $this->logger->debug(sprintf('Could not get oEmbed for YouTube movie "%s".', $bookmark['uri']));
+                    $this->logger->warning(sprintf('Could not get oEmbed for YouTube movie "%s".', $bookmark['uri']));
                     $include = false;
                     $body    = (string)$res->getBody();
                 }

@@ -167,6 +167,9 @@ class PinBoard
                 $json = json_encode($xml);
                 $array = json_decode($json,true);
                 if(array_key_exists('recommended', $array)) {
+                    if(is_string($array['recommended'])) {
+                        $array['recommended'] = [$array['recommended']];
+                    }
                     $tags = array_merge($tags, $array['recommended']);
                 }
             }

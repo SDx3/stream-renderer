@@ -190,8 +190,8 @@ class MastodonCollector implements CollectorInterface
         try {
             $res = $client->get(sprintf($url . '?url=' . $data['url'], $this->configuration['host']));
         } catch (ClientException $e) {
-            $this->logger->debug(sprintf('Could not get oembed for toot %s', $data['url']));
-            $this->logger->debug($e->getMessage());
+            $this->logger->warning(sprintf('Could not get oembed for toot %s', $data['url']));
+            $this->logger->warning($e->getMessage());
             return [];
         }
         $body = (string)$res->getBody();
