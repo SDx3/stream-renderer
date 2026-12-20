@@ -9,7 +9,8 @@
     "simplepie/simplepie": "^1",
     "abraham/twitteroauth": "^8",
     "ext-bcmath": "*",
-    "ext-libxml": "*"
+    "ext-libxml": "*",
+    "ext-simplexml": "*"
   },
   "autoload": {
     "psr-4": {

@@ -41,6 +41,7 @@ class PinBoard
     private string $urlCacheFile;
     private array  $urls;
     private string $user;
+    private string $url         = 'https://api.pinboard.in/v1/';
 
     /**
      *
@@ -111,83 +112,85 @@ class PinBoard
         return $all;
     }
 
+    // if ('v2' === $apiVersion) {
+    //            $params = [
+    //                'url'        => $url,
+    //            ];
+    //            $api    = sprintf('https://api.pinboard.in/v2/urls/suggest?%s', http_build_query($params));
+    //            $opts   = [
+    //                'timeout' => 12,
+    //                'headers' => [
+    //                     'X-Auth-Token' => sprintf('%s:%s', $this->user, $this->token),
+    //                    'User-Agent' => 'Mozilla/5.0 github.com/SDx3/stream-renderer',
+    //                ],
+    //            ];
+    //        }
+
+
+    //             if('v2' === $apiVersion) {
+    //                $json = json_decode($body, true);
+    //                $tags = array_merge($tags, $json[0]['popular']);
+    //                $tags = array_merge($tags, $json[1]['recommended']);
+    //                $tags = $this->localFilter($tags);
+    //                $tags = $this->filterTags($tags, $url);
+    //                $this->logger->debug('Sleep for .25sec...');
+    //            }
+
     /**
      * @param string $url
      *
      * @return array
      */
-    public function getTagsForUrl(string $url): array
+    public function getTagsForUrl(string $link): array
     {
-        $apiVersion = 'v1';
-        $this->logger->debug(sprintf('Checking tags for URL %s...', $url));
-        $hash = sha1($url);
+        $this->logger->debug(sprintf('Checking tags for URL %s...', $link));
+        $hash = sha1($link);
         if (array_key_exists($hash, $this->urls)) {
             $this->logger->debug(sprintf('Return tags from cache: %s', join(', ', $this->urls[$hash])));
             return $this->urls[$hash];
         }
 
         $params = [
-            'url'        => $url,
+            'url'        => $link,
             'auth_token' => sprintf('%s:%s', $this->user, $this->token),
         ];
 
-        $api = sprintf('https://api.pinboard.in/v1/posts/suggest?%s', http_build_query($params));
+        $url    = sprintf('%s/%s?%s', $this->url, 'posts/suggest', http_build_query($params));
         $client = new Client();
         $opts   = [
-            'timeout' => 12,
+            'timeout' => 3.1415,
             'headers' => [
                 'User-Agent' => 'Mozilla/5.0 github.com/SDx3/stream-renderer',
             ],
         ];
-        if ('v2' === $apiVersion) {
-            $params = [
-                'url'        => $url,
-            ];
-            $api    = sprintf('https://api.pinboard.in/v2/urls/suggest?%s', http_build_query($params));
-            $opts   = [
-                'timeout' => 12,
-                'headers' => [
-                     'X-Auth-Token' => sprintf('%s:%s', $this->user, $this->token),
-                    'User-Agent' => 'Mozilla/5.0 github.com/SDx3/stream-renderer',
-                ],
-            ];
-        }
 
         try {
-            $res = $client->request('GET', $api, $opts);
+            $res = $client->request('GET', $url, $opts);
         } catch (GuzzleException $e) {
             $this->logger->error(sprintf('Could not get info! %s', $e->getMessage()));
             return [];
         }
+        unset($url);
         $tags = [];
         if (200 === $res->getStatusCode()) {
             $body = (string)$res->getBody();
-            if('v1' === $apiVersion) {
-                $xml = simplexml_load_string($body, "SimpleXMLElement", LIBXML_NOCDATA);
-                $json = json_encode($xml);
-                $array = json_decode($json,true);
-                if(array_key_exists('recommended', $array)) {
-                    if(is_string($array['recommended'])) {
-                        $array['recommended'] = [$array['recommended']];
-                    }
-                    $tags = array_merge($tags, $array['recommended']);
+            $xml  = simplexml_load_string($body, "SimpleXMLElement", LIBXML_NOCDATA);
+            $json  = json_encode($xml);
+            $array = json_decode($json, true);
+            if (array_key_exists('recommended', $array)) {
+                if (is_string($array['recommended'])) {
+                    $array['recommended'] = [$array['recommended']];
                 }
+                $tags = array_merge($tags, $array['recommended']);
             }
-            if('v2' === $apiVersion) {
-                $json = json_decode($body, true);
-                $tags = array_merge($tags, $json[0]['popular']);
-                $tags = array_merge($tags, $json[1]['recommended']);
-                $tags = $this->localFilter($tags);
-                $tags = $this->filterTags($tags, $url);
-                $this->logger->debug('Sleep for .25sec...');
-            }
-
-            usleep(250000);
         }
-        $result            = $this->filterTags($tags, $url);
+        if(count($tags) > 0) {
+            $this->logger->debug(sprintf('Found %d tags for URL %s', count($tags), $link));
+        }
+        $result            = $this->filterTags($tags, $link);
         $this->urls[$hash] = $result;
+        usleep(250000);
         return $result;
-
     }
 
     /**
@@ -327,6 +330,33 @@ class PinBoard
         // same for url list:
         file_put_contents($this->urlCacheFile, json_encode($this->urls, JSON_PRETTY_PRINT));
         $this->logger->debug('PinBoard updated the cache.');
+    }
+
+    public function validate()
+    {
+        $params = [
+            'auth_token' => sprintf('%s:%s', $this->user, $this->token),
+        ];
+
+        $url    = sprintf('%s/%s?%s', $this->url, 'tags/get', http_build_query($params));
+        $client = new Client();
+        $opts   = [
+            'timeout' => 3.1415,
+            'headers' => [
+                'User-Agent' => 'Mozilla/5.0 github.com/SDx3/stream-renderer',
+            ],
+        ];
+
+        try {
+            $res = $client->get($url, $opts);
+        } catch (GuzzleException $e) {
+            $this->logger->error(sprintf('Could not validate Pinboard credentials! %s', $e->getMessage()));
+            exit;
+        }
+        if (200 !== $res->getStatusCode()) {
+            $this->logger->error(sprintf('Could not validate Pinboard credentials! %s', $res->getReasonPhrase()));
+            exit;
+        }
     }
 
     /**

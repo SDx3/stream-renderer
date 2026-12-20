@@ -85,6 +85,7 @@ if ('true' === $_ENV['RUN_PINBOARD']) {
     $pinBoard->setLogger($log);
     $pinBoard->setUser($_ENV['PINBOARD_USER']);
     $pinBoard->setToken($_ENV['PINBOARD_TOKEN']);
+    $pinBoard->validate();
 }
 
 if ('true' === $_ENV['RUN_RAINDROP']) {
